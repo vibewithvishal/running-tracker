@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fitness Tracker</title>
+<style>
+  :root{
+    --bg:#121212;
+    --surface1:#1c1c1c;
+    --surface2:#222222;
+    --border:#333333;
+    --text-primary:#f2f2f2;
+    --text-secondary:#a0a0a0;
+    --text-muted:#777777;
+    --accent:#4da3ff;
+    --accent-bg:#1e2c3d;
+    --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text-primary);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding:1.5rem;
+    max-width:480px;
+    margin:0 auto;
+  }
+  h1{font-size:20px; font-weight:500; margin:0 0 1rem;}
+  .tabs{display:flex; gap:8px; margin-bottom:1rem;}
+  .tab-btn{
+    flex:1; padding:10px; border-radius:8px; border:0.5px solid var(--border);
+    background:var(--surface1); color:var(--text-primary); font-size:14px; cursor:pointer;
+  }
+  .tab-btn.active{border-color:var(--accent); color:var(--accent); background:var(--accent-bg);}
+  .card{
+    background:var(--surface2); border:0.5px solid var(--border); border-radius:12px;
+    padding:1rem 1.25rem; margin-bottom:1rem;
+  }
+  label{font-size:13px; color:var(--text-secondary); display:block; margin-bottom:4px;}
+  input, select{
+    width:100%; height:36px; border-radius:8px; border:0.5px solid var(--border);
+    background:var(--surface1); color:var(--text-primary); padding:0 10px; font-size:14px;
+    margin-bottom:12px;
+  }
+  input:focus, select:focus{outline:none; border-color:var(--accent);}
+  button.primary{
+    width:100%; height:40px; border-radius:8px; border:0.5px solid var(--border);
+    background:var(--surface1); color:var(--text-primary); font-size:14px; cursor:pointer;
+  }
+  button.primary:hover{background:var(--accent-bg); border-color:var(--accent); color:var(--accent);}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .stat{background:var(--surface1); border-radius:8px; padding:1rem;}
+  .stat p:first-child{font-size:13px; color:var(--text-secondary); margin:0;}
+  .stat p:last-child{font-size:22px; font-weight:500; margin:4px 0 0;}
+  .row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 0; border-bottom:0.5px solid var(--border);
+  }
+  .row:last-child{border-bottom:none;}
+  .row .title{margin:0; font-size:14px; font-weight:500;}
+  .row .sub{margin:2px 0 0; font-size:12px; color:var(--text-muted);}
+  .del{background:none; border:none; color:var(--danger); font-size:13px; cursor:pointer; padding:6px;}
+  .empty{color:var(--text-muted); font-size:13px; text-align:center; padding:1rem 0;}
+  .panel{display:none;}
+  .panel.active{display:block;}
+  .goal-row{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;}
+  .goal-row label{margin:0;}
+  .goal-row .goal-val{font-size:13px; color:var(--text-secondary);}
+  .goal-input{width:70px; height:28px; padding:0 8px; margin:0; display:inline-block;}
+  .progress-track{
+    width:100%; height:10px; border-radius:6px; background:var(--surface1);
+    border:0.5px solid var(--border); overflow:hidden; margin-bottom:4px;
+  }
+  .progress-fill{
+    height:100%; border-radius:6px; background:var(--accent);
+    transition:width 0.3s ease; width:0%;
+  }
+  .progress-label{font-size:12px; color:var(--text-muted); margin:0 0 1rem;}
+  .share-btn{
+    width:100%; height:40px; border-radius:8px; border:none; cursor:pointer;
+    background:linear-gradient(90deg,#ff6b6b,#4da3ff); color:#fff; font-size:14px; font-weight:600;
+    margin-bottom:1rem;
+  }
+  .modal-overlay{
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75);
+    align-items:center; justify-content:center; z-index:50; padding:1rem;
+  }
+  .modal-overlay.active{display:flex;}
+  .modal-box{background:var(--surface2); border-radius:16px; padding:1rem; max-width:340px; width:100%;}
+  .modal-box canvas{width:100%; border-radius:12px; display:block; margin-bottom:12px;}
+  .modal-actions{display:flex; gap:8px;}
+  .modal-actions button{flex:1; height:38px; border-radius:8px; border:0.5px solid var(--border); background:var(--surface1); color:var(--text-primary); cursor:pointer; font-size:14px;}
+  .modal-actions .close-btn{color:var(--text-muted);}
+</style>
+</head>
+<body>
+
+<h1>Fitness tracker</h1>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tab-run">Runs</button>
+  <button class="tab-btn" id="tab-core">Core</button>
+</div>
+
+<div id="panel-run" class="panel active">
+  <div class="card">
+    <div class="grid2">
+      <div>
+        <label>Distance (km)</label>
+        <input type="number" id="run-dist" step="0.1" min="0" placeholder="1.0">
+      </div>
+      <div>
+        <label>Time (min)</label>
+        <input type="number" id="run-time" step="0.1" min="0" placeholder="6.0">
+      </div>
+    </div>
+    <button class="primary" id="add-run">+ Log run</button>
+  </div>
+  <div class="grid2" style="margin-bottom:1rem;">
+    <div class="stat"><p>Total distance</p><p id="stat-dist">0 km</p></div>
+    <div class="stat"><p>Avg pace</p><p id="stat-pace">-</p></div>
+  </div>
+  <div class="card">
+    <div class="goal-row">
+      <label style="margin:0;">Weekly distance goal</label>
+      <span><input type="number" id="run-goal" class="goal-input" min="1" value="10"> km</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="run-progress-fill"></div></div>
+    <p class="progress-label" id="run-progress-label">0 / 10 km this week</p>
+  </div>
+  <div class="card" id="run-list"></div>
+  <button class="share-btn" id="share-run">Share progress story</button>
+</div>
+
+<div id="panel-core" class="panel">
+  <div class="card">
+    <label>Exercise</label>
+    <select id="core-ex">
+      <option>Plank (sec)</option>
+      <option>Dead bug (reps/side)</option>
+      <option>Bicycle crunch (reps/side)</option>
+      <option>Leg raises (reps)</option>
+      <option>Russian twists (reps)</option>
+    </select>
+    <div class="grid2">
+      <div>
+        <label>Sets</label>
+        <input type="number" id="core-sets" min="0" placeholder="3">
+      </div>
+      <div>
+        <label>Reps/sec</label>
+        <input type="number" id="core-reps" min="0" placeholder="15">
+      </div>
+    </div>
+    <button class="primary" id="add-core">+ Log exercise</button>
+  </div>
+  <div class="stat" style="margin-bottom:1rem;"><p>Sessions logged</p><p id="stat-core-count">0</p></div>
+  <div class="card">
+    <div class="goal-row">
+      <label style="margin:0;">Weekly session goal</label>
+      <span><input type="number" id="core-goal" class="goal-input" min="1" value="4"> sessions</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="core-progress-fill"></div></div>
+    <p class="progress-label" id="core-progress-label">0 / 4 sessions this week</p>
+  </div>
+  <div class="card" id="core-list"></div>
+  <button class="share-btn" id="share-core">Share progress story</button>
+</div>
+
+<div class="modal-overlay" id="share-modal">
+  <div class="modal-box">
+    <canvas id="share-canvas" width="1080" height="1920"></canvas>
+    <div class="modal-actions">
+      <button class="close-btn" id="close-modal">Close</button>
+      <button id="download-story">Download image</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let runs = JSON.parse(localStorage.getItem('ft_runs') || '[]');
+let cores = JSON.parse(localStorage.getItem('ft_cores') || '[]');
+let runGoal = parseFloat(localStorage.getItem('ft_run_goal') || '10');
+let coreGoal = parseInt(localStorage.getItem('ft_core_goal') || '4');
+
+function startOfWeek(){
+  const d = new Date();
+  const day = d.getDay();
+  const diff = day === 0 ? 6 : day - 1;
+  d.setDate(d.getDate() - diff);
+  d.setHours(0,0,0,0);
+  return d.getTime();
+}
+
+function renderRunProgress(){
+  const sow = startOfWeek();
+  const weekDist = runs.filter(r => r.ts >= sow).reduce((s,r)=>s+r.dist,0);
+  const pct = Math.min(100, (weekDist / runGoal) * 100);
+  document.getElementById('run-progress-fill').style.width = pct + '%';
+  document.getElementById('run-progress-label').textContent =
+    weekDist.toFixed(1) + ' / ' + runGoal + ' km this week';
+}
+
+function renderCoreProgress(){
+  const sow = startOfWeek();
+  const weekCount = cores.filter(c => c.ts >= sow).length;
+  const pct = Math.min(100, (weekCount / coreGoal) * 100);
+  document.getElementById('core-progress-fill').style.width = pct + '%';
+  document.getElementById('core-progress-label').textContent =
+    weekCount + ' / ' + coreGoal + ' sessions this week';
+}
+
+function fmtDate(ts){
+  const d = new Date(ts);
+  return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}) + ' ' + d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+}
+
+function saveRuns(){ localStorage.setItem('ft_runs', JSON.stringify(runs)); }
+function saveCores(){ localStorage.setItem('ft_cores', JSON.stringify(cores)); }
+
+function renderRuns(){
+  const list = document.getElementById('run-list');
+  if(runs.length === 0){
+    list.innerHTML = '<p class="empty">No runs logged yet.</p>';
+  } else {
+    list.innerHTML = runs.slice().reverse().map((r,i)=>{
+      const idx = runs.length - 1 - i;
+      const pace = (r.time / r.dist).toFixed(2);
+      return `<div class="row">
+        <div>
+          <p class="title">${r.dist} km in ${r.time} min</p>
+          <p class="sub">${pace} min/km &middot; ${fmtDate(r.ts)}</p>
+        </div>
+        <button class="del" onclick="deleteRun(${idx})">Delete</button>
+      </div>`;
+    }).join('');
+  }
+  const totalDist = runs.reduce((s,r)=>s+r.dist,0);
+  const totalTime = runs.reduce((s,r)=>s+r.time,0);
+  document.getElementById('stat-dist').textContent = totalDist.toFixed(1) + ' km';
+  document.getElementById('stat-pace').textContent = totalDist > 0 ? (totalTime/totalDist).toFixed(2) + ' min/km' : '-';
+  renderRunProgress();
+}
+
+function renderCores(){
+  const list = document.getElementById('core-list');
+  if(cores.length === 0){
+    list.innerHTML = '<p class="empty">No core sessions logged yet.</p>';
+  } else {
+    list.innerHTML = cores.slice().reverse().map((c,i)=>{
+      const idx = cores.length - 1 - i;
+      return `<div class="row">
+        <div>
+          <p class="title">${c.name}</p>
+          <p class="sub">${c.sets} sets x ${c.reps} &middot; ${fmtDate(c.ts)}</p>
+        </div>
+        <button class="del" onclick="deleteCore(${idx})">Delete</button>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('stat-core-count').textContent = cores.length;
+  renderCoreProgress();
+}
+
+function deleteRun(idx){ runs.splice(idx,1); saveRuns(); renderRuns(); }
+function deleteCore(idx){ cores.splice(idx,1); saveCores(); renderCores(); }
+
+document.getElementById('add-run').addEventListener('click', ()=>{
+  const dist = parseFloat(document.getElementById('run-dist').value);
+  const time = parseFloat(document.getElementById('run-time').value);
+  if(!dist || !time) return;
+  runs.push({dist, time, ts: Date.now()});
+  saveRuns();
+  document.getElementById('run-dist').value = '';
+  document.getElementById('run-time').value = '';
+  renderRuns();
+});
+
+document.getElementById('add-core').addEventListener('click', ()=>{
+  const name = document.getElementById('core-ex').value;
+  const sets = parseInt(document.getElementById('core-sets').value);
+  const reps = parseInt(document.getElementById('core-reps').value);
+  if(!sets || !reps) return;
+  cores.push({name, sets, reps, ts: Date.now()});
+  saveCores();
+  document.getElementById('core-sets').value = '';
+  document.getElementById('core-reps').value = '';
+  renderCores();
+});
+
+document.getElementById('tab-run').addEventListener('click', ()=>{
+  document.getElementById('tab-run').classList.add('active');
+  document.getElementById('tab-core').classList.remove('active');
+  document.getElementById('panel-run').classList.add('active');
+  document.getElementById('panel-core').classList.remove('active');
+});
+document.getElementById('tab-core').addEventListener('click', ()=>{
+  document.getElementById('tab-core').classList.add('active');
+  document.getElementById('tab-run').classList.remove('active');
+  document.getElementById('panel-core').classList.add('active');
+  document.getElementById('panel-run').classList.remove('active');
+});
+
+document.getElementById('run-goal').value = runGoal;
+document.getElementById('core-goal').value = coreGoal;
+
+document.getElementById('run-goal').addEventListener('input', (e)=>{
+  runGoal = parseFloat(e.target.value) || 1;
+  localStorage.setItem('ft_run_goal', runGoal);
+  renderRunProgress();
+});
+document.getElementById('core-goal').addEventListener('input', (e)=>{
+  coreGoal = parseInt(e.target.value) || 1;
+  localStorage.setItem('ft_core_goal', coreGoal);
+  renderCoreProgress();
+});
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+function drawStoryCard(mode){
+  const canvas = document.getElementById('share-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  const bg = ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#1a1a2e');
+  bg.addColorStop(0.5,'#2d1b3d');
+  bg.addColorStop(1,'#0f1420');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0,0,W,H);
+
+  for(let i=0;i<40;i++){
+    ctx.beginPath();
+    ctx.arc(Math.random()*W, Math.random()*H, Math.random()*2+0.5, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255,255,255,'+(Math.random()*0.15).toFixed(2)+')';
+    ctx.fill();
+  }
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '600 56px -apple-system, sans-serif';
+  ctx.fillText(mode === 'run' ? 'RUN PROGRESS' : 'CORE PROGRESS', W/2, 220);
+
+  const accentGrad = ctx.createLinearGradient(0,0,W,0);
+  accentGrad.addColorStop(0,'#ff6b6b');
+  accentGrad.addColorStop(1,'#4da3ff');
+  ctx.fillStyle = accentGrad;
+  roundRect(ctx, W/2-80, 260, 160, 8, 4);
+  ctx.fill();
+
+  if(mode === 'run'){
+    const sow = startOfWeek();
+    const weekDist = runs.filter(r=>r.ts>=sow).reduce((s,r)=>s+r.dist,0);
+    const totalDist = runs.reduce((s,r)=>s+r.dist,0);
+    const totalTime = runs.reduce((s,r)=>s+r.time,0);
+    const avgPace = totalDist>0 ? (totalTime/totalDist) : 0;
+    const last = runs.length ? runs[runs.length-1] : null;
+
+    ctx.font = '700 200px -apple-system, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(totalDist.toFixed(1), W/2, 620);
+    ctx.font = '500 48px -apple-system, sans-serif';
+    ctx.fillStyle = '#a0a0c0';
+    ctx.fillText('TOTAL KILOMETERS', W/2, 690);
+
+    const stats = [
+      ['THIS WEEK', weekDist.toFixed(1)+' km'],
+      ['AVG PACE', avgPace ? avgPace.toFixed(2)+' min/km' : '-'],
+      ['WEEKLY GOAL', Math.min(100,Math.round((weekDist/runGoal)*100))+'%'],
+      ['RUNS LOGGED', String(runs.length)]
+    ];
+    drawStatGrid(ctx, stats, W, 900);
+
+    if(last){
+      ctx.font = '500 38px -apple-system, sans-serif';
+      ctx.fillStyle = '#7f7fa0';
+      ctx.fillText('Last run: '+last.dist+' km in '+last.time+' min', W/2, 1420);
+    }
+  } else {
+    const sow = startOfWeek();
+    const weekCount = cores.filter(c=>c.ts>=sow).length;
+    const total = cores.length;
+
+    ctx.font = '700 200px -apple-system, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(String(total), W/2, 620);
+    ctx.font = '500 48px -apple-system, sans-serif';
+    ctx.fillStyle = '#a0a0c0';
+    ctx.fillText('CORE SESSIONS', W/2, 690);
+
+    const stats = [
+      ['THIS WEEK', weekCount+' sessions'],
+      ['WEEKLY GOAL', Math.min(100,Math.round((weekCount/coreGoal)*100))+'%'],
+      ['TOTAL LOGGED', String(total)],
+      ['STREAK', weekCount>0 ? 'Active' : 'Start today']
+    ];
+    drawStatGrid(ctx, stats, W, 900);
+  }
+
+  ctx.font = '600 40px -apple-system, sans-serif';
+  ctx.fillStyle = '#5a5a80';
+  ctx.fillText('My Fitness Tracker', W/2, H-120);
+  ctx.font = '400 32px -apple-system, sans-serif';
+  ctx.fillStyle = '#444460';
+  ctx.fillText(new Date().toLocaleDateString(undefined,{weekday:'long', month:'long', day:'numeric'}), W/2, H-70);
+}
+
+function drawStatGrid(ctx, stats, W, startY){
+  const cols = 2, cardW = 460, cardH = 200, gapX = 40, gapY = 40;
+  const gridW = cardW*cols + gapX;
+  const startX = W/2 - gridW/2;
+  stats.forEach((s,i)=>{
+    const col = i % cols, row = Math.floor(i/cols);
+    const x = startX + col*(cardW+gapX);
+    const y = startY + row*(cardH+gapY);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    roundRect(ctx, x, y, cardW, cardH, 20);
+    ctx.fill();
+    ctx.font = '500 32px -apple-system, sans-serif';
+    ctx.fillStyle = '#8888a8';
+    ctx.fillText(s[0], x+cardW/2, y+70);
+    ctx.font = '700 60px -apple-system, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(s[1], x+cardW/2, y+150);
+  });
+}
+
+document.getElementById('share-run').addEventListener('click', ()=>{
+  drawStoryCard('run');
+  document.getElementById('share-modal').classList.add('active');
+});
+document.getElementById('share-core').addEventListener('click', ()=>{
+  drawStoryCard('core');
+  document.getElementById('share-modal').classList.add('active');
+});
+document.getElementById('close-modal').addEventListener('click', ()=>{
+  document.getElementById('share-modal').classList.remove('active');
+});
+document.getElementById('download-story').addEventListener('click', ()=>{
+  const canvas = document.getElementById('share-canvas');
+  const link = document.createElement('a');
+  link.download = 'fitness-story-'+Date.now()+'.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+});
+
+renderRuns();
+renderCores();
+</script>
+
+</body>
+</html>
